@@ -5,9 +5,9 @@ Supports binary classification with configurable architecture and training.
 
 import numpy as np
 from typing import Tuple, Optional, Dict, Any
-from .activations import ActivationFunction
-from .losses import BinaryCrossEntropy
-from .optim import Optimizer
+from activations import ActivationFunction
+from losses import BinaryCrossEntropy
+from optim import Optimizer
 
 
 class MLP:

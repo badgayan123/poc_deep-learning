@@ -19,9 +19,13 @@ from io import BytesIO
 import zipfile
 
 # Import core modules
-from dl_core.model import MLP
-from dl_core.data import DatasetManager
-from dl_core.utils import compute_accuracy, create_meshgrid, compute_decision_boundary
+from model import MLP
+from data import DatasetManager
+from utils import compute_accuracy, create_meshgrid, compute_decision_boundary
+
+# Helper function for red status messages
+def red_message(message, icon="SUCCESS"):
+    return f'<div style="background: #D9534F; color: #FFFFFF; padding: 1rem; border-radius: 8px; border: 3px solid #B02A37; box-shadow: 0 4px 12px rgba(217, 83, 79, 0.5); margin: 1rem 0;">{icon} {message}</div>'
 
 # Page configuration
 st.set_page_config(
@@ -31,9 +35,369 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS for amazing UI
+# Premium Dark Dashboard Theme - High Contrast
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+    --bg-app: #0E1117;
+    --bg-container: #1A1F27;
+    --bg-section: #161B22;
+    --text-primary: #E2E2E2;
+    --text-secondary: #A8B0B8;
+    --accent: #3B82F6;
+    --accent-hover: #2563EB;
+    --success: #3BA55D;
+    --warning: #E3B341;
+    --error: #D9534F;
+    --border: #2D3748;
+    --shadow-elevated: 0 10px 25px rgba(0, 0, 0, 0.4);
+    --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.3);
+    --shadow-section: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* Global Theme Override */
+.stApp {
+    background: var(--bg-app) !important;
+    color: var(--text-primary) !important;
+    font-family: 'Inter', 'Segoe UI', 'Poppins', sans-serif !important;
+}
+
+.main .block-container {
+    background: var(--bg-app) !important;
+    color: var(--text-primary) !important;
+    padding: 2rem !important;
+}
+
+/* Sidebar - Control Panel */
+.stSidebar {
+    background: var(--bg-section) !important;
+    border-right: 2px solid var(--border) !important;
+    box-shadow: var(--shadow-elevated) !important;
+}
+
+.stSidebar .stSelectbox > div > div {
+    background: var(--bg-container) !important;
+    color: var(--text-primary) !important;
+    border: 2px solid var(--border) !important;
+    border-radius: 8px !important;
+    box-shadow: var(--shadow-card) !important;
+}
+
+.stSidebar .stSlider > div > div {
+    background: var(--bg-container) !important;
+    border-radius: 8px !important;
+    box-shadow: var(--shadow-card) !important;
+}
+
+/* Slider Accent Color */
+.stSlider > div > div > div > div {
+    background: var(--accent) !important;
+}
+
+.stSlider > div > div > div > div > div {
+    background: var(--accent) !important;
+}
+
+/* Cards and Containers - Elevated */
+.stContainer {
+    background: var(--bg-container) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--shadow-card) !important;
+    border: 1px solid var(--border) !important;
+    padding: 1.5rem !important;
+    margin: 1rem 0 !important;
+}
+
+/* Section Headers - Premium Cards */
+.section-header {
+    background: var(--bg-section) !important;
+    border-radius: 12px !important;
+    padding: 1.5rem !important;
+    margin: 1rem 0 !important;
+    box-shadow: var(--shadow-section) !important;
+    border: 1px solid var(--border) !important;
+    border-left: 4px solid var(--accent) !important;
+}
+
+/* Buttons - Solid Accent */
+.stButton > button {
+    background: var(--accent) !important;
+    color: white !important;
+    border: none !important;
+    border-radius: 8px !important;
+    padding: 0.75rem 1.5rem !important;
+    font-weight: 600 !important;
+    transition: all 0.2s ease !important;
+    box-shadow: var(--shadow-card) !important;
+}
+
+.stButton > button:hover {
+    background: var(--accent-hover) !important;
+    transform: translateY(-1px) !important;
+    box-shadow: var(--shadow-elevated) !important;
+}
+
+/* Tabs - Navigation */
+.stTabs [data-baseweb="tab-list"] {
+    background: var(--bg-section) !important;
+    border-radius: 8px !important;
+    padding: 0.5rem !important;
+    margin: 1rem 0 !important;
+    box-shadow: var(--shadow-section) !important;
+}
+
+.stTabs [data-baseweb="tab"] {
+    background: transparent !important;
+    color: var(--text-secondary) !important;
+    border-radius: 6px !important;
+    padding: 0.75rem 1.5rem !important;
+    margin: 0 0.25rem !important;
+    transition: all 0.2s ease !important;
+}
+
+.stTabs [aria-selected="true"] {
+    background: var(--accent) !important;
+    color: white !important;
+    box-shadow: var(--shadow-card) !important;
+}
+
+/* Typography - High Contrast */
+h1, h2, h3, h4, h5, h6 {
+    color: var(--text-primary) !important;
+    font-weight: 600 !important;
+}
+
+h1 { 
+    font-size: 2.5rem !important; 
+    margin-bottom: 1rem !important; 
+    color: var(--text-primary) !important;
+}
+
+h2 { 
+    font-size: 2rem !important; 
+    margin-bottom: 0.75rem !important; 
+    color: var(--text-primary) !important;
+}
+
+h3 { 
+    font-size: 1.5rem !important; 
+    margin-bottom: 0.5rem !important; 
+    color: var(--text-primary) !important;
+}
+
+/* Text Elements - High Contrast */
+p, span, div, label {
+    color: var(--text-primary) !important;
+}
+
+.stMarkdown {
+    color: var(--text-primary) !important;
+}
+
+/* Form Elements - Elevated */
+.stSelectbox > div > div > div {
+    color: var(--text-primary) !important;
+    background: var(--bg-container) !important;
+}
+
+.stTextInput > div > div > input,
+.stNumberInput > div > div > input,
+.stTextArea > div > div > textarea {
+    background: var(--bg-container) !important;
+    color: var(--text-primary) !important;
+    border: 2px solid var(--border) !important;
+    border-radius: 8px !important;
+    padding: 0.75rem !important;
+    box-shadow: var(--shadow-card) !important;
+}
+
+.stTextInput > div > div > input:focus,
+.stNumberInput > div > div > input:focus,
+.stTextArea > div > div > textarea:focus {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+}
+
+/* Metrics and Data - Elevated Cards */
+.metric {
+    background: var(--bg-container) !important;
+    border-radius: 12px !important;
+    padding: 1.5rem !important;
+    box-shadow: var(--shadow-card) !important;
+    border: 1px solid var(--border) !important;
+}
+
+/* Code Blocks */
+.stCode {
+    background: var(--bg-section) !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: var(--shadow-section) !important;
+}
+
+/* DataFrames */
+.dataframe {
+    background: var(--bg-container) !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: var(--shadow-card) !important;
+}
+
+/* AGGRESSIVE RED THEME - NO YELLOW POO ALLOWED */
+.stSuccess, 
+.stWarning, 
+.stError, 
+.stAlert,
+[data-testid="stAlert"],
+div[data-testid*="alert"],
+div[class*="alert"],
+div[class*="warning"],
+div[class*="info"],
+div[class*="success"],
+div[class*="stAlert"],
+div[class*="stSuccess"],
+div[class*="stWarning"],
+div[class*="stError"],
+.stAlert > div,
+.stSuccess > div,
+.stWarning > div,
+.stError > div,
+[data-testid="stAlert"] > div,
+div[data-testid*="alert"] > div {
+    background: #D9534F !important;
+    background-color: #D9534F !important;
+    color: #FFFFFF !important;
+    border: 3px solid #B02A37 !important;
+    border-radius: 8px !important;
+    box-shadow: 0 4px 12px rgba(217, 83, 79, 0.5) !important;
+    padding: 1rem !important;
+    margin: 0.5rem 0 !important;
+}
+
+/* Force ALL possible Streamlit alert containers to be RED */
+.stApp div[class*="alert"],
+.stApp div[class*="warning"],
+.stApp div[class*="info"],
+.stApp div[class*="success"],
+.stApp div[class*="stAlert"],
+.stApp div[class*="stSuccess"],
+.stApp div[class*="stWarning"],
+.stApp div[class*="stError"] {
+    background: #D9534F !important;
+    background-color: #D9534F !important;
+    color: #FFFFFF !important;
+    border: 3px solid #B02A37 !important;
+    box-shadow: 0 4px 12px rgba(217, 83, 79, 0.5) !important;
+}
+
+/* Override Streamlit's default yellow/amber colors */
+.stAlert[data-testid="stAlert"] {
+    background: #D9534F !important;
+    background-color: #D9534F !important;
+}
+
+/* Force red on any element that might contain status text */
+*[class*="alert"]:not(.stAlert),
+*[class*="warning"]:not(.stWarning),
+*[class*="info"]:not(.stInfo),
+*[class*="success"]:not(.stSuccess) {
+    background: #D9534F !important;
+    background-color: #D9534F !important;
+    color: #FFFFFF !important;
+    border: 2px solid #B02A37 !important;
+}
+
+/* Remove default Streamlit styling */
+.stApp > div {
+    background: var(--bg-app) !important;
+}
+
+/* Hero Section - Elevated */
+.hero-section {
+    background: var(--bg-container) !important;
+    border-radius: 16px !important;
+    padding: 3rem !important;
+    margin-bottom: 2rem !important;
+    box-shadow: var(--shadow-elevated) !important;
+    border: 1px solid var(--border) !important;
+    text-align: center !important;
+    border-left: 6px solid var(--accent) !important;
+}
+
+/* Section Dividers */
+.section-divider {
+    height: 2px !important;
+    background: var(--border) !important;
+    margin: 2rem 0 !important;
+    border-radius: 1px !important;
+}
+
+/* MAXIMUM CONTRAST - FORCE ALL TEXT TO BE READABLE */
+* {
+    color: #FFFFFF !important;
+    background-color: transparent !important;
+}
+
+/* Force all text elements to be white */
+p, span, div, label, h1, h2, h3, h4, h5, h6, a, li, td, th {
+    color: #FFFFFF !important;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Force all Streamlit text to be white */
+.stMarkdown, .stText, .stSelectbox, .stSlider, .stNumberInput, .stTextInput, .stTextArea, .stCheckbox, .stRadio {
+    color: #FFFFFF !important;
+}
+
+/* Force all labels to be white and bold */
+.stSelectbox label,
+.stSlider label,
+.stNumberInput label,
+.stTextInput label,
+.stTextArea label,
+.stCheckbox label,
+.stRadio label {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Force dropdown text to be white */
+.stSelectbox > div > div > div {
+    color: #FFFFFF !important;
+    background: #1A1F27 !important;
+}
+
+/* Force input text to be white */
+.stTextInput > div > div > input,
+.stNumberInput > div > div > input,
+.stTextArea > div > div > textarea {
+    color: #FFFFFF !important;
+    background: #1A1F27 !important;
+}
+
+/* Force all content to be readable */
+.main .block-container * {
+    color: #FFFFFF !important;
+}
+
+/* Force sidebar text to be white */
+.stSidebar * {
+    color: #FFFFFF !important;
+}
+
+/* Force dataframe text to be white */
+.dataframe * {
+    color: #FFFFFF !important;
+}
+
+/* Force metric text to be white */
+.metric * {
+    color: #FFFFFF !important;
+}
+    
     .main-header {
         font-size: 4rem;
         font-weight: bold;
@@ -162,6 +526,33 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+# Inject JavaScript to force red theme
+st.markdown("""
+<script>
+// Force all alert/warning/success/error elements to be RED
+function forceRedTheme() {
+    const elements = document.querySelectorAll('[class*="alert"], [class*="warning"], [class*="info"], [class*="success"], [data-testid*="alert"]');
+    elements.forEach(el => {
+        el.style.backgroundColor = '#D9534F';
+        el.style.background = '#D9534F';
+        el.style.color = '#FFFFFF';
+        el.style.border = '3px solid #B02A37';
+        el.style.borderRadius = '8px';
+        el.style.boxShadow = '0 4px 12px rgba(217, 83, 79, 0.5)';
+        el.style.padding = '1rem';
+    });
+}
+
+// Run immediately and on every DOM change
+forceRedTheme();
+setInterval(forceRedTheme, 100);
+
+// Also run when new content is added
+const observer = new MutationObserver(forceRedTheme);
+observer.observe(document.body, { childList: true, subtree: true });
+</script>
+""", unsafe_allow_html=True)
+
 # Initialize session state
 if "model" not in st.session_state:
     st.session_state.model = None
@@ -195,7 +586,7 @@ def render_sidebar():
     
     # Header
     st.markdown("""
-    <div class="main-header">SUPER DL Playground</div>
+    <div class="main-header" style="color: #D9534F !important; font-weight: 900 !important; text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8) !important;">SUPER DL PLAYGROUND</div>
     <div class="sub-header">Ultimate MLP Learning Experience</div>
     """, unsafe_allow_html=True)
     
@@ -248,7 +639,7 @@ def render_sidebar():
             st.session_state.test_acc_history = []
             
             # Success notification
-            st.success(f"✅ Dataset '{dataset_type.upper()}' generated successfully!")
+            st.markdown(red_message(f"Dataset '{dataset_type.upper()}' generated successfully!"), unsafe_allow_html=True)
             st.balloons()
             st.rerun()
     
@@ -285,8 +676,8 @@ def render_sidebar():
             )
             
             # Success notification
-            st.success(f"✅ Model initialized successfully!")
-            st.success(f"Architecture: {hidden_units} hidden units, {activation.upper()} activation")
+            st.markdown(red_message("Model initialized successfully!"), unsafe_allow_html=True)
+            st.markdown(red_message(f"Architecture: {hidden_units} hidden units, {activation.upper()} activation"), unsafe_allow_html=True)
             st.balloons()
             st.rerun()
     
@@ -296,23 +687,23 @@ def render_sidebar():
         with col1:
             if st.button("Start Training", type="primary"):
                 st.session_state.training_active = True
-                st.success("🚀 Training started! Watch the decision boundary change!")
+                st.markdown(red_message("Training started! Watch the decision boundary change!", "STARTED"), unsafe_allow_html=True)
                 st.balloons()
                 st.rerun()
             
             if st.button("Pause Training"):
                 st.session_state.training_active = False
-                st.warning("⏸️ Training paused!")
+                st.markdown(red_message("Training paused!", "⏸️"), unsafe_allow_html=True)
                 st.rerun()
         
         with col2:
             if st.button("One Epoch"):
                 if st.session_state.model is not None:
                     train_one_epoch()
-                    st.info("📈 One epoch completed! Check the results.")
+                    st.info("One epoch completed! Check the results.")
                     st.rerun()
                 else:
-                    st.error("❌ Please initialize a model first!")
+                    st.error("Please initialize a model first!")
             
             if st.button("Reset Weights"):
                 if st.session_state.model is not None:
@@ -322,10 +713,10 @@ def render_sidebar():
                     st.session_state.test_acc_history = []
                     st.session_state.gradient_history = []
                     st.session_state.parameter_history = []
-                    st.success("🔄 Model weights reset! Ready for fresh training.")
+                    st.success("Model weights reset! Ready for fresh training.")
                     st.rerun()
                 else:
-                    st.error("❌ Please initialize a model first!")
+                    st.error("Please initialize a model first!")
         
         # Advanced training options
         st.markdown("**Advanced Options:**")
@@ -342,37 +733,37 @@ def render_sidebar():
         if st.button("Run Gradient Check"):
             if st.session_state.model is not None:
                 run_gradient_check()
-                st.success("✅ Gradient check completed successfully!")
+                st.success("Gradient check completed successfully!")
             else:
-                st.error("❌ Please initialize a model first!")
+                st.error("Please initialize a model first!")
         
         if st.button("Compare Models"):
             compare_models()
-            st.info("📊 Model comparison feature coming soon!")
+            st.info("Model comparison feature coming soon!")
         
         if st.button("Optimize Hyperparameters"):
             optimize_hyperparameters()
-            st.info("🎯 Hyperparameter optimization feature coming soon!")
+            st.info("Hyperparameter optimization feature coming soon!")
     
     # Export/Import
     with st.expander("Export/Import", expanded=False):
         if st.button("Export Model"):
             if st.session_state.model is not None:
                 export_model()
-                st.success("📤 Model exported successfully!")
+                st.success("Model exported successfully!")
             else:
-                st.error("❌ No model to export!")
+                st.error("No model to export!")
         
         if st.button("Import Model"):
             import_model()
-            st.info("📥 Model import feature coming soon!")
+            st.info("Model import feature coming soon!")
         
         if st.button("Export Data"):
             if st.session_state.loss_history:
                 export_data()
-                st.success("📊 Training data exported successfully!")
+                st.success("Training data exported successfully!")
             else:
-                st.error("❌ No training data to export!")
+                st.error("No training data to export!")
     
     # Metrics Section
     if st.session_state.loss_history:
@@ -576,7 +967,7 @@ def run_gradient_check():
     }
     
     # Display results
-    st.success("✅ Gradient check completed!")
+    st.success("Gradient check completed!")
     
     for param, result in results.items():
         col1, col2 = st.columns(2)
@@ -584,9 +975,9 @@ def run_gradient_check():
             st.write(f"**{param}:**")
         with col2:
             if result['status'] == 'PASS':
-                st.success(f"✅ {result['error']:.2e}")
+                st.success(f"PASS {result['error']:.2e}")
             else:
-                st.error(f"❌ {result['error']:.2e}")
+                st.error(f"FAIL {result['error']:.2e}")
 
 def compare_models():
     """Compare different model configurations."""

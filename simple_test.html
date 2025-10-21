@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #1e293b; color: white; }
+        button { padding: 10px 20px; margin: 10px; background: #6366f1; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .metric { background: #334155; padding: 20px; margin: 10px; border-radius: 10px; text-align: center; }
+        .metric-value { font-size: 2rem; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Simple DL Test</h1>
+    
+    <div class="metric">
+        <div class="metric-value" id="currentEpoch">0</div>
+        <div>Current Epoch</div>
+    </div>
+    
+    <div class="metric">
+        <div class="metric-value" id="currentLoss">0.0000</div>
+        <div>Current Loss</div>
+    </div>
+    
+    <div class="metric">
+        <div class="metric-value" id="currentAccuracy">0.00%</div>
+        <div>Accuracy</div>
+    </div>
+    
+    <button id="generateDataset">Generate Dataset</button>
+    <button id="initializeModel">Initialize Model</button>
+    <button id="startTraining">Start Training</button>
+    <button id="testUpdate">Test Update</button>
+    
+    <div id="status">Ready</div>
+    
+    <script>
+        console.log('Script starting...');
+        
+        // Simple state
+        const state = {
+            model: null,
+            dataset: null,
+            currentEpoch: 0,
+            currentLoss: 0,
+            currentAccuracy: 0,
+            trainingActive: false,
+            trainingInterval: null
+        };
+        
+        // Simple functions
+        function updateMetrics() {
+            console.log('Updating metrics...', state.currentEpoch, state.currentLoss, state.currentAccuracy);
+            
+            const epochEl = document.getElementById('currentEpoch');
+            const lossEl = document.getElementById('currentLoss');
+            const accuracyEl = document.getElementById('currentAccuracy');
+            
+            if (epochEl) {
+                epochEl.textContent = state.currentEpoch;
+                console.log('Updated epoch:', epochEl.textContent);
+            }
+            
+            if (lossEl) {
+                lossEl.textContent = state.currentLoss.toFixed(4);
+                console.log('Updated loss:', lossEl.textContent);
+            }
+            
+            if (accuracyEl) {
+                accuracyEl.textContent = (state.currentAccuracy * 100).toFixed(2) + '%';
+                console.log('Updated accuracy:', accuracyEl.textContent);
+            }
+        }
+        
+        function generateDataset() {
+            console.log('Generating dataset...');
+            state.dataset = { X: [[1, 2], [3, 4]], y: [[0], [1]] };
+            state.currentEpoch = 0;
+            state.currentLoss = 0;
+            state.currentAccuracy = 0;
+            updateMetrics();
+            document.getElementById('status').textContent = 'Dataset generated!';
+        }
+        
+        function initializeModel() {
+            console.log('Initializing model...');
+            state.model = { weights: [1, 2, 3] };
+            state.currentEpoch = 0;
+            state.currentLoss = 0.5;
+            state.currentAccuracy = 0.5;
+            updateMetrics();
+            document.getElementById('status').textContent = 'Model initialized!';
+        }
+        
+        function trainOneEpoch() {
+            if (!state.model || !state.dataset) {
+                console.log('No model or dataset!');
+                return;
+            }
+            
+            console.log('Training one epoch...');
+            state.currentEpoch++;
+            state.currentLoss = Math.max(0.1, state.currentLoss - 0.1);
+            state.currentAccuracy = Math.min(0.95, state.currentAccuracy + 0.05);
+            updateMetrics();
+            console.log(`Epoch ${state.currentEpoch}: Loss=${state.currentLoss.toFixed(4)}, Accuracy=${(state.currentAccuracy*100).toFixed(2)}%`);
+        }
+        
+        function startTraining() {
+            if (!state.model || !state.dataset) {
+                alert('Please initialize model and generate dataset first!');
+                return;
+            }
+            
+            console.log('Starting training...');
+            state.trainingActive = true;
+            
+            if (state.trainingInterval) {
+                clearInterval(state.trainingInterval);
+            }
+            
+            let count = 0;
+            state.trainingInterval = setInterval(() => {
+                if (state.trainingActive && count < 10) {
+                    count++;
+                    console.log(`Auto training epoch #${count}...`);
+                    trainOneEpoch();
+                } else {
+                    console.log('Training stopped');
+                    state.trainingActive = false;
+                    clearInterval(state.trainingInterval);
+                    state.trainingInterval = null;
+                    document.getElementById('status').textContent = 'Training completed!';
+                }
+            }, 1000);
+            
+            document.getElementById('status').textContent = 'Training started!';
+        }
+        
+        function testUpdate() {
+            console.log('Test update clicked!');
+            state.currentEpoch = 99;
+            state.currentLoss = 0.1234;
+            state.currentAccuracy = 0.8765;
+            updateMetrics();
+            alert('Test update completed!');
+        }
+        
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('DOM loaded, setting up event listeners...');
+            
+            document.getElementById('generateDataset').addEventListener('click', generateDataset);
+            document.getElementById('initializeModel').addEventListener('click', initializeModel);
+            document.getElementById('startTraining').addEventListener('click', startTraining);
+            document.getElementById('testUpdate').addEventListener('click', testUpdate);
+            
+            console.log('Event listeners set up');
+            updateMetrics();
+        });
+    </script>
+</body>
+</html>
