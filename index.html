@@ -780,6 +780,13 @@
                 <div class="section">
                     <div class="section-title">Dataset</div>
                     <div class="form-group">
+                        <label class="form-label">Task Type</label>
+                        <select id="taskType" class="form-select">
+                            <option value="classification">Classification</option>
+                            <option value="regression">Regression</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
                         <label class="form-label">Dataset Type</label>
                         <select id="datasetType" class="form-select">
                             <option value="xor">XOR</option>
@@ -952,6 +959,65 @@
             </div>
 
         <div id="analysis" class="tab-content">
+            <!-- Mathematical Equations -->
+            <div class="plot-container">
+                <h3 style="color: #f59e0b; margin-bottom: 1rem; text-align: center;">📐 Mathematical Equations</h3>
+                <div id="mathematicalEquations" style="padding: 1rem; background: #0f172a; border-radius: 8px;">
+                    <div style="margin-bottom: 1.5rem;">
+                        <h4 style="color: #10b981; margin-bottom: 0.5rem;">Forward Propagation:</h4>
+                        <div style="background: #1e293b; padding: 1rem; border-radius: 8px; font-family: 'Courier New', monospace; line-height: 2;">
+                            <div>z₁ = X · W₁ + b₁</div>
+                            <div>a₁ = σ(z₁)  <span style="color: #94a3b8;">// activation function</span></div>
+                            <div>z₂ = a₁ · W₂ + b₂</div>
+                            <div id="outputEquation">ŷ = sigmoid(z₂)  <span style="color: #94a3b8;">// for classification</span></div>
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 1.5rem;">
+                        <h4 style="color: #ef4444; margin-bottom: 0.5rem;">Loss Function:</h4>
+                        <div style="background: #1e293b; padding: 1rem; border-radius: 8px; font-family: 'Courier New', monospace; line-height: 2;">
+                            <div id="lossEquation">L = -1/m Σ [y·log(ŷ) + (1-y)·log(1-ŷ)]  <span style="color: #94a3b8;">// Binary Cross-Entropy</span></div>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 style="color: #6366f1; margin-bottom: 0.5rem;">Backward Propagation (Gradients):</h4>
+                        <div style="background: #1e293b; padding: 1rem; border-radius: 8px; font-family: 'Courier New', monospace; line-height: 2;">
+                            <div>∂L/∂z₂ = ŷ - y</div>
+                            <div>∂L/∂W₂ = a₁ᵀ · ∂L/∂z₂</div>
+                            <div>∂L/∂b₂ = Σ(∂L/∂z₂)</div>
+                            <div>∂L/∂a₁ = ∂L/∂z₂ · W₂ᵀ</div>
+                            <div>∂L/∂z₁ = ∂L/∂a₁ ⊙ σ'(z₁)  <span style="color: #94a3b8;">// element-wise product</span></div>
+                            <div>∂L/∂W₁ = Xᵀ · ∂L/∂z₁</div>
+                            <div>∂L/∂b₁ = Σ(∂L/∂z₁)</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1.5rem;">
+                        <h4 style="color: #f59e0b; margin-bottom: 0.5rem;">Weight Update (Gradient Descent):</h4>
+                        <div style="background: #1e293b; padding: 1rem; border-radius: 8px; font-family: 'Courier New', monospace; line-height: 2;">
+                            <div>W₁ ← W₁ - α · ∂L/∂W₁</div>
+                            <div>W₂ ← W₂ - α · ∂L/∂W₂</div>
+                            <div>b₁ ← b₁ - α · ∂L/∂b₁</div>
+                            <div>b₂ ← b₂ - α · ∂L/∂b₂</div>
+                            <div style="color: #94a3b8; margin-top: 0.5rem;">where α = learning rate</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Interactive Learning Rate 3D Visualization -->
+            <div class="plot-container">
+                <h3 style="color: #6366f1; margin-bottom: 1rem; text-align: center;">🎯 Interactive Learning Rate Impact (3D)</h3>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display: block; margin-bottom: 0.5rem; color: #cbd5e1;">Learning Rate (α): <span id="alphaDisplay" style="color: #f59e0b; font-weight: bold;">0.01</span></label>
+                    <input type="range" id="learningRateSlider" min="0.001" max="0.5" step="0.001" value="0.01" 
+                           style="width: 100%; height: 8px; background: #475569; border-radius: 4px;">
+                    <div style="display: flex; justify-content: space-between; margin-top: 0.5rem; color: #94a3b8; font-size: 0.875rem;">
+                        <span>0.001 (slow)</span>
+                        <span>0.5 (fast)</span>
+                    </div>
+                </div>
+                <div id="learningRate3D" style="height: 600px;"></div>
+            </div>
+            
             <div class="plot-container">
                 <div id="accuracyCurve" style="height: 400px;"></div>
             </div>
@@ -983,10 +1049,10 @@
                     <div class="weight-section">
                         <h4>Model Architecture</h4>
                         <div id="modelArchitecture" class="weight-info">
-                            <p><strong>Task Type:</strong> <span id="taskType" style="color: #10b981;">Not initialized</span></p>
-                            <p><strong>Target Values:</strong> <span id="targetInfo" style="color: #10b981;">Not initialized</span></p>
-                            <p><strong>Activation Function:</strong> <span id="activationFunction" style="color: #10b981;">Not initialized</span></p>
-                            <p><strong>Learning Rate:</strong> <span id="learningRate" style="color: #10b981;">Not initialized</span></p>
+                            <p><strong>Task Type:</strong> <span id="displayTaskType" style="color: #10b981;">Not initialized</span></p>
+                            <p><strong>Target Values:</strong> <span id="displayTargetInfo" style="color: #10b981;">Not initialized</span></p>
+                            <p><strong>Activation Function:</strong> <span id="displayActivationFunction" style="color: #10b981;">Not initialized</span></p>
+                            <p><strong>Learning Rate:</strong> <span id="displayLearningRate" style="color: #10b981;">Not initialized</span></p>
                         </div>
                     </div>
                     
